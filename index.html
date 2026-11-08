@@ -299,7 +299,7 @@
             <label class="setting" for="sensitivity-input">VALORANT 靈敏度
               <input id="sensitivity-input" type="number" min="0.001" max="10" step="0.001" value="0.35" inputmode="decimal">
             </label>
-            <p class="edpi-note">有效 DPI（eDPI）：<strong id="edpi-value">280</strong>。DPI 是你自行填寫的硬體設定值；原始輸入模式會依 eDPI 換算準星速度。</p>
+            <p class="edpi-note">有效 DPI（eDPI）：<strong id="edpi-value">280</strong>。DPI 是你自行填寫的硬體設定值；eDPI 僅供參考，準星角度依 VALORANT 靈敏度換算。</p>
           </div>
           <div class="result-grid" id="results" hidden></div>
           <div class="best-note" id="best-note"></div>
@@ -320,6 +320,8 @@
       const ROUND_MS = 30_000;
       const TARGET_LIFETIME_MS = 1_800;
       const POINTER_LOCK_SETTLE_MS = 150;
+      const VALORANT_HORIZONTAL_FOV = 103 * Math.PI / 180;
+      const VALORANT_YAW_PER_COUNT = 0.07 * Math.PI / 180;
       const arena = document.querySelector("#arena");
       const overlay = document.querySelector("#overlay");
       const startButton = document.querySelector("#start-button");
@@ -638,15 +640,15 @@
       function updateAim() {
         aimFrame = 0;
         if (!active) return;
-        const multiplier = rawInputRequested
-          ? settings.dpi * settings.sensitivity / 800
-          : settings.sensitivity;
-        const deltaX = pendingMouseX * multiplier;
-        const deltaY = pendingMouseY * multiplier;
+        const focalLength = arenaWidth / (2 * Math.tan(VALORANT_HORIZONTAL_FOV / 2));
+        const deltaAngleX = pendingMouseX * settings.sensitivity * VALORANT_YAW_PER_COUNT;
+        const deltaAngleY = pendingMouseY * settings.sensitivity * VALORANT_YAW_PER_COUNT;
         pendingMouseX = 0;
         pendingMouseY = 0;
-        crosshairX = Math.max(0, Math.min(arenaWidth, crosshairX + deltaX));
-        crosshairY = Math.max(0, Math.min(arenaHeight, crosshairY + deltaY));
+        const angleX = Math.atan((crosshairX - arenaWidth / 2) / focalLength) + deltaAngleX;
+        const angleY = Math.atan((crosshairY - arenaHeight / 2) / focalLength) + deltaAngleY;
+        crosshairX = Math.max(0, Math.min(arenaWidth, arenaWidth / 2 + focalLength * Math.tan(angleX)));
+        crosshairY = Math.max(0, Math.min(arenaHeight, arenaHeight / 2 + focalLength * Math.tan(angleY)));
         crosshair.style.transform = `translate3d(${crosshairX}px, ${crosshairY}px, 0) translate(-50%, -50%)`;
       }
 
